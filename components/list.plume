@@ -22,7 +22,7 @@ let listDeep = 0
 // `indent` sets the left padding.
 ref List: macro(Number indent: 4, Number columns: 1, Number gap: 0, marker:,...items)
 	let bullet, formatNumbering, ordered
-
+	let specialBullet = $true
 	if marker == "bullet"
 		set bullet = •
 	elseif marker == "star"
@@ -36,13 +36,17 @@ ref List: macro(Number indent: 4, Number columns: 1, Number gap: 0, marker:,...i
 	elseif marker == "check"
 		set bullet = ✓ 
 	elseif marker == "auto"
+		set specialBullet = $false
 		set ordered = $true
 	elseif marker.find("%%[aAiI1*]", ?rich)
+		set specialBullet = $false
 		set ordered = $true
 		set formatNumbering = $marker
 	elseif marker.find("%%p", ?rich)
+		set specialBullet = $false
 		set bullet = $marker.replace(%%p, %%, ?rich)
 	else
+		set specialBullet = $false
 		set bullet = $marker
 	end
 
@@ -61,16 +65,24 @@ ref List: macro(Number indent: 4, Number columns: 1, Number gap: 0, marker:,...i
 			set listDeep += 1
 		end
 
+		let bulletCls = do
+			pages--list--item--bullet
+			\spages--list--item--bullet-marker--$marker
+			if specialBullet
+				\spages--list--item--bullet--special
+			end
+		end
+
 		@html.Div(class: pages--list pages--to-flow, style: $style)
 			for item in items
 				@html.Div(class: pages--list--item pages--to-flow)
 					if ordered
-						@html.Span(class: pages--list--item--bullet)
+						@html.Span(class: $bulletCls)
 							set numberTracking[listDeep] += 1
 							$ applyFormatNumbering(listDeep, formatNumbering, numberTracking)
 						end
 					elseif bullet
-						@html.Span(class: pages--list--item--bullet)
+						@html.Span(class: $bulletCls)
 							$ plume.materialize(bullet)
 						end
 					end
