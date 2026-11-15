@@ -99,9 +99,15 @@ overflow: hidden`.
 > breaks can be controlled from plain CSS — no class needed.
 
 **`break-before: page`** — the element starts on a new page. If the element is
-an empty div (a pure marker, e.g. `$newpage` which outputs
-`<div style="break-before: page;"></div>`), it is dropped once the break is
-done, so it never leaves a stray empty element.
+an empty block (a pure marker, e.g. `$newpage` which outputs
+`<span class="pages--flow--newpage" style="break-before: page;"></span>`), it is
+dropped once the break is done, so it never leaves a stray empty element.
+
+Flow markers (`$newpar`, `$newpage`, `$glue`, `$vfill`, `$vspace`, `$hspace`,
+`$Align`) are all phrasing elements (`<span>`) with `display: block` in
+`static/css/components/flow.css`: they stay valid HTML inside inline content
+(a hint, a note, a list item body) while keeping their block-level layout role
+and the engine's detection (computed display / inline style).
 
 **`break-after: page`** — the following content starts on a new page.
 

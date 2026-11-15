@@ -11,11 +11,15 @@ let html = $import(html)
 
 hline: $html.Hr(class: pages--flow--hline)
 newline: $html.Br()
-newpar: $html.Div($empty, class: pages--flow--par)
-ref newpage: $html.Div($empty, style:(breakBefore: page))
 
-vfill: $html.Div($empty, class: pages--flow--vfill)
-glue: $html.Div($empty, class: pages--flow--glue)
+// Flow markers are phrasing elements with `display: block` (see
+// static/css/components/flow.css), so they stay valid inside inline
+// content (a span hint/note) while still breaking the block flow.
+newpar: $html.Span($empty, class: pages--flow--par)
+ref newpage: $html.Span($empty, class: pages--flow--newpage, style:(breakBefore: page))
+
+vfill: $html.Span($empty, class: pages--flow--vfill)
+glue: $html.Span($empty, class: pages--flow--glue)
 
 pageNumber: $html.Span(, class:pages--to-eval--pagenumber)
 whitePage: $newpage$html.Div(,)$newpage
@@ -28,7 +32,7 @@ Align: macro(content, ?center, ?left, ?right)
 	end
 
 	let flag = $(center and "center" or right and "right" or left and "left")
-	@html.Div(class: pages--flow--align pages--flow--align-$flag)
+	@html.Span(class: pages--flow--align pages--flow--align-$flag)
 		$content
 	end
 end
@@ -37,7 +41,7 @@ hspace: macro(...args)
 	if len(args)>1
 		raise To many arguments
 	end
-	@html.Div($empty)
+	@html.Span($empty)
 		class: pages--flow--hspace
 		style: do
 			display: inline-block
@@ -50,7 +54,7 @@ vspace: macro(...args)
 	if len(args)>1
 		raise To many arguments
 	end
-	@html.Div($empty)
+	@html.Span($empty)
 		class: pages--flow--vspace
 		style: do
 			marginTop: calc($(args[1]? or 1) * var(--space-1x))

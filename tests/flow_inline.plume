@@ -1,0 +1,67 @@
+// Regression test: flow markers used inside inline content (the tip/hint
+// pattern of the cours corpus) must compile to valid HTML — no block tag
+// nested in a phrasing element — while keeping their layout role.
+use html
+use .
+
+macro hint(content)
+	@Span(class: pages--hint)
+		$content
+	end
+end
+
+@Document(filename: ./tests/flow_inline, title: Flow markers in inline content, pageFormat: A4, lang: en, pagination: auto)
+	@Header(?excludeFirst)
+		left: Flow markers in inline content
+	end
+
+	@Footer(?excludeFirst)
+		center: flow markers test
+	end
+
+	$section(Inline marker)
+		A span with a $code(\$newpar) marker inside it:
+		@hint
+			The angle is acute, so I choose 50 degrees.$newpar
+			Then I compute the opposite side with the sine.
+		end
+		$newpar
+		A span with every phrasing-safe marker:
+		@hint
+			a $newline newline, a $hline hline, a $hspace(1) hspace, a $glue glue and a $vspace(1) vspace.
+		end
+		$newpar
+		A span with an aligned block inside:
+		@hint
+			@Align(?center)
+				centered
+			end
+		end
+
+	$section(List item)
+		@List
+			- first item
+			- a span with a $code(\$newpar) inside\: $Span(before the break$newpar after the break)
+			- last item
+		end
+
+	$section(Top level)
+		Top level markers keep their layout role:
+		$newpar
+		second paragraph after a $code(\$newpar).
+		$newline
+		line after a $code(\$newline) without a par break.
+		$hline
+		line after a $code(\$hline).
+		$glue
+		line glued to the previous one.
+		$vspace(2)
+		line after a $code(\$vspace(2)).
+
+	$whitePage
+
+	$section(Second page)
+		Paragraph on the second page.
+		$newpar
+		Second paragraph of the second page.
+end

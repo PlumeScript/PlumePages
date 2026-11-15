@@ -5,6 +5,18 @@ Copyright © Erwan Barbedor
 Licensed under the MIT License — see LICENSE for details.
 */
 
+/* Flow markers are phrasing elements (<span>) so they stay valid inside
+   inline content (a hint, a note, a list item body). `display: block`
+   keeps their layout role — block break, page break, glue, fill — and
+   their detection by the pagination engine (computed display). */
+.pages--flow--par,
+.pages--flow--newpage,
+.pages--flow--glue,
+.pages--flow--vfill,
+.pages--flow--vspace {
+	display: block;
+}
+
 .pages--flow--hline {
 	margin: var(--space-1x) 0;
 }
