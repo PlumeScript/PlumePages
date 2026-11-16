@@ -74,7 +74,7 @@ ref formula: macro(content, processor:, ?display, ?inlineDisplay)
 	end
 end
 
-EqnAlign: macro(?boxLast, ...lines)
+ref EqnAlign: macro(?boxLast, ...lines)
 	let formulaArgs = do
 		processor: $lines.processor?
 		display: $lines.display?
@@ -87,7 +87,7 @@ EqnAlign: macro(?boxLast, ...lines)
 	for line in lines
 		let pos = -1
 		for i, elem in enumerate(line)
-			if elem == "="
+			if elem == "=" or elem == EqnAlign
 				set pos = $i
 				break
 			end
@@ -102,6 +102,7 @@ EqnAlign: macro(?boxLast, ...lines)
 		for i, line in enumerate(lines)
 			@html.Tr
 				let eqndelta = 0
+				let eqnAlignOffset = 0
 				if maxeqlen != -1
 					set eqndelta = $ maxeqlen - eqpos[i]
 					for j in seq(eqndelta)
@@ -109,11 +110,15 @@ EqnAlign: macro(?boxLast, ...lines)
 					end
 				end
 				for elem in line
-					@html.Td(class: $(boxLast and i == len(lines) and "pages--math--eqnalign-boxLast"))
-						$formula($elem, ...formulaArgs)
+					if elem == EqnAlign
+						set eqnAlignOffset += 1
+					else
+						@html.Td(class: $(boxLast and i == len(lines) and "pages--math--eqnalign-boxLast"))
+							$formula($elem, ...formulaArgs)
+						end
 					end
 				end
-				for j in seq(maxlen - len(line) - eqndelta)
+				for j in seq(maxlen - len(line) - eqndelta + eqnAlignOffset)
 					$html.Td($empty)
 				end
 				// $html.Td($i-$eqpos[i]-$lines[i][eqpos[i]])
