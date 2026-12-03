@@ -20,7 +20,7 @@ macro formatLine(line)
 	return $line
 end
 
-let version = v0.7.0
+let version = v0.8.0
 
 @Document(filename: ./doc/doc, title: Plume Pages Documentation, pagination: 3)
     @Style
@@ -57,6 +57,8 @@ let version = v0.7.0
 			is the main entry point of your document.$newpar
 			
 			Provide $code(filename) to automatically save output without using $code(plume -o).$newpar
+			$newpar
+			The $code(mathjax) option controls how MathJax is loaded: $code(inline) (the default) inlines the MathJax bundles of $code(lib/mathjax) in the document itself, making it fully offline resilient (issue 122); $code(cdn) loads it from $code(cdn.jsdelivr.net); any other value is used as a URL.
 			$newpar
 			The state produced by the content (title, author, loaded fonts, appended styles and scripts, table of contents, numbering counters) is shared between the documents of the same process. It is automatically reset at the end of every $code(Document), so consecutive documents do not leak into each other. See $code(clean) to reset it manually.
 		

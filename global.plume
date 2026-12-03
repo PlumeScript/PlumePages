@@ -6,3 +6,4 @@ fontsToLoad: $Table()
 tocContent: $Table()
 styleToAppend: $Table()
 scriptToAppend: $Table()
+mathFont: $empty

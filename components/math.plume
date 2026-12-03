@@ -153,6 +153,8 @@ setMathFont: macro(name)
 	if not Table.find(fontList, name)
 		@plume.warning Unknown font "$name".
 	end
+	// Recorded for the MathJax bundle choice at generation time (init.plume, issue 122)
+	set global.mathFont = $name
 	@Table.append($global.scriptToAppend)
 		@html.Script
 			MathJax.output = MathJax.output || {};\n

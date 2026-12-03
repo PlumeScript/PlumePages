@@ -51,6 +51,7 @@ ref clean: macro()
 	set global.tocContent = $Table()
 	set global.styleToAppend = $Table()
 	set global.scriptToAppend = $Table()
+	set global.mathFont = $empty
 	run $title.titleClean()
 	run $list.listClean()
 	run $static.staticClean()
@@ -89,13 +90,67 @@ ref makeStyle: macro(pageFormat:, ?landscape, ?imposeBooklet)
 	end
 end
 
+// Inline the MathJax bundles in the document (offline resilient, issue 122).
+// Emitted at the end of the body, AFTER the inline `window.MathJax` config
+// (static/js) and the `setMathFont` scripts (scriptToAppend): the bundle must
+// see them to start. When a non-default font is selected, the matching
+// combined bundle `tex-mml-svg-<font>.js` (font data embedded — one file per
+// font, see the @mathjax npm scope) is used when vendored in lib/mathjax;
+// otherwise the default bundle is kept and the font is fetched from the CDN
+// at runtime (online only). The AsciiMath input jax (loader.load in
+// mathjax.js) is concatenated after the bundle with a
+// `MathJax.loader.preLoaded("input/asciimath")` shim in between: the shim
+// marks the package as loaded synchronously, before the loader's queued
+// microtask resolves `loader.load`, so no runtime fetch is performed.
+let mathjaxCdnUrl = https\:/\/cdn.jsdelivr.net/npm/mathjax\@4/tex-mml-svg.js
+
+ref mathjaxInline: macro()
+	let bundlePath = $ os.Path("./lib/mathjax/tex-mml-svg.js")
+	let font = $(global.mathFont?)
+	if font and not font == "mathjax-newcm"
+		let altPath = $ os.Path("./lib/mathjax/tex-mml-svg-" .. font .. ".js")
+		if altPath.exists()
+			set bundlePath = $altPath
+		else
+			@plume.warning MathJax font "$font" is not vendored in lib/mathjax — the document will fetch it from the CDN at runtime (online only).
+		end
+	end
+	let bundle = $ bundlePath.read()
+	if bundle.contains("</script")
+		set bundle = $bundle.replace("</script", "<\\/script")
+	end
+	let asciimathPath = $ os.Path("./lib/mathjax/input/asciimath.js")
+	let asciimath = $ asciimathPath.read()
+	if asciimath.contains("</script")
+		set asciimath = $asciimath.replace("</script", "<\\/script")
+	end
+	// One inline script: the bundle, the preLoaded shim, then the component.
+	// The shim literal is in eval mode $(...): in text mode the quotes would
+	// be literal characters in the output and the inline JS would be invalid.
+	let shim = $( '\nMathJax.loader.preLoaded("input/asciimath");\n' )
+	$html.Script($(bundle .. shim .. asciimath))
+end
+
 // Pagination: auto, enable, disable, x, x-y
 // Gutter: auto, enable, disable
-Document: macro(content, filename:, title:, pageFormat: A4, lang:, pagination: auto, gutter: auto, ?landscape, ?web, ?imposeBooklet)
+// MathJax: inline (default — the bundles from lib/mathjax are inlined in the
+//          document, making it offline resilient, issue 122), cdn
+//          (cdn.jsdelivr.net), or a custom URL.
+Document: macro(content, filename:, title:, pageFormat: A4, lang:, pagination: auto, gutter: auto, mathjax: inline, ?landscape, ?web, ?imposeBooklet)
 	if filename
 		set filename = $ String(filename)
 		if not filename.find("%.html^", ?rich)
 			set filename = $filename\0.html
+		end
+	end
+
+	// A string literal in argument position arrives with its quotes
+	set mathjax = $ String(mathjax)
+	if len(mathjax) > 1
+		let first = $ mathjax.sub(1)
+		let last = $ mathjax.sub(len(mathjax))
+		if (first == "\"" or first == "'") and first == last
+			set mathjax = $mathjax.sub(2, -1)
 		end
 	end
 
@@ -120,7 +175,15 @@ Document: macro(content, filename:, title:, pageFormat: A4, lang:, pagination: a
 				end
 				$makeStyle(pageFormat: $pageFormat, landscape: $landscape, imposeBooklet: $imposeBooklet)
 
-				$html.Script($empty, src: https:/\/cdn.jsdelivr.net/npm/mathjax\@4/tex-mml-svg.js, ?defer)
+				if mathjax == "inline"
+					// MathJax is inlined at the end of the body (offline resilient, issue 122)
+				else
+					let mathjaxSrc = $mathjax
+					if mathjax == "cdn"
+						set mathjaxSrc = $mathjaxCdnUrl
+					end
+					$html.Script($empty, src: $mathjaxSrc, ?defer)
+				end
 			end
 
 			@html.Body
@@ -143,6 +206,10 @@ Document: macro(content, filename:, title:, pageFormat: A4, lang:, pagination: a
 			end
 			for script in global.scriptToAppend
 				$script
+			end
+
+			if mathjax == "inline"
+				$mathjaxInline()
 			end
 		end
 	end
